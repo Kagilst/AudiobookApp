@@ -6,7 +6,7 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $RepoRoot
 
-$Version = "1.0.3.0"
+$Version = "1.0.4.0"
 $PortableRoot = Join-Path $RepoRoot "dist\portable\win-x64"
 $PortableApp = Join-Path $PortableRoot "App"
 $PortableZip = Join-Path $RepoRoot "dist\AudiobookApp-win-x64-portable.zip"

@@ -34,7 +34,7 @@ Outputs:
 
 - `dist\AudiobookApp-Setup-x64.exe` — **primary** GitHub Release asset
 - `dist\AudiobookApp-win-x64-portable.zip`
-- `dist\AudiobookApp_1.0.3.0_x64.msix`
+- `dist\AudiobookApp_1.0.4.0_x64.msix`
 
 ## Setup.exe (Inno)
 
@@ -99,14 +99,14 @@ dotnet publish AudiobookApp\AudiobookApp.csproj `
 
 The publish step writes something like:
 
-`dist\msix\AudiobookApp_1.0.3.0_x64_Test\AudiobookApp_1.0.3.0_x64.msix`
+`dist\msix\AudiobookApp_1.0.4.0_x64_Test\AudiobookApp_1.0.4.0_x64.msix`
 
 Copy that file to `dist\` for a flat download layout.
 
 Install notes for users:
 
 1. Settings → Privacy & security → For developers → enable **Sideload apps** (or Installer signing).
-2. Double-click the `.msix`, or: `Add-AppxPackage -Path .\AudiobookApp_1.0.3.0_x64.msix`
+2. Double-click the `.msix`, or: `Add-AppxPackage -Path .\AudiobookApp_1.0.4.0_x64.msix`
 3. For public distribution, sign with a trusted code-signing certificate and set `AppxPackageSigningEnabled=true` with your PFX.
 
 Bump `<Identity Version="..."/>` in `AudiobookApp\Package.appxmanifest`, `$Version` in `tools\Publish-Release.ps1`, and `#define MyAppVersion` in `installer\AudiobookApp.iss` for each release.
