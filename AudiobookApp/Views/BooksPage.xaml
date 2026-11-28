@@ -9,13 +9,19 @@
         <DataTemplate x:Key="SeriesMemberTemplate">
             <Grid Padding="8">
                 <Grid.ContextFlyout>
-                    <MenuFlyout>
+                    <MenuFlyout Opening="SeriesMemberContextFlyout_Opening">
                         <MenuFlyoutItem Text="Rate"
                                         Click="SeriesMemberRate_Click"/>
                         <MenuFlyoutItem Text="Edit"
                                         Click="SeriesMemberEdit_Click"/>
                         <MenuFlyoutItem Text="Add tags"
                                         Click="SeriesMemberAddTags_Click"/>
+                        <MenuFlyoutItem Text="Mark as complete"
+                                        Click="SeriesMemberMarkComplete_Click"
+                                        Tag="MarkComplete"/>
+                        <MenuFlyoutItem Text="Mark as incomplete"
+                                        Click="SeriesMemberMarkIncomplete_Click"
+                                        Tag="MarkIncomplete"/>
                         <MenuFlyoutItem Text="Remove"
                                         Click="SeriesMemberRemove_Click"/>
                     </MenuFlyout>
@@ -67,6 +73,12 @@
                                         Tag="EditBook"/>
                         <MenuFlyoutItem Text="Add tags"
                                         Click="AddTags_Click"/>
+                        <MenuFlyoutItem Text="Mark as complete"
+                                        Click="MarkComplete_Click"
+                                        Tag="MarkComplete"/>
+                        <MenuFlyoutItem Text="Mark as incomplete"
+                                        Click="MarkIncomplete_Click"
+                                        Tag="MarkIncomplete"/>
                         <MenuFlyoutItem Text="Add to series..."
                                         Click="AddToSeries_Click"
                                         Tag="AddToSeries"/>
@@ -195,6 +207,12 @@
                         <MenuFlyoutItem Text="Add tags"
                                         Click="AddTags_Click"
                                         Tag="AddTags"/>
+                        <MenuFlyoutItem Text="Mark as complete"
+                                        Click="MarkComplete_Click"
+                                        Tag="MarkComplete"/>
+                        <MenuFlyoutItem Text="Mark as incomplete"
+                                        Click="MarkIncomplete_Click"
+                                        Tag="MarkIncomplete"/>
                         <MenuFlyoutItem Text="Add to series..."
                                         Click="AddToSeries_Click"
                                         Tag="AddToSeries"/>
@@ -417,12 +435,6 @@
                         Orientation="Horizontal"
                         Spacing="8"
                         HorizontalAlignment="Right">
-                <Button x:Name="ThemeButton"
-                        Click="ThemeButton_Click"
-                        Padding="12,8">
-                    <TextBlock x:Name="ThemeButtonLabel" Text="Dark mode"/>
-                </Button>
-
                 <ToggleButton x:Name="ListViewButton"
                               Click="ListViewButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">

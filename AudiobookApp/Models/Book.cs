@@ -143,6 +143,27 @@ namespace AudiobookApp.Models
         [JsonIgnore]
         public bool IsNotStarted => LastPositionSeconds <= 1;
 
+        [JsonIgnore]
+        public bool HasReadingProgress =>
+            ProgressPercent > 0.5 || LastComicPageIndex > 0 || LastChapterIndex > 0 || LastEpubScrollRatio > 0.01;
+
+        public void MarkAsComplete()
+        {
+            if (Duration.TotalSeconds <= 0)
+                Duration = TimeSpan.FromSeconds(1);
+
+            LastPositionSeconds = Duration.TotalSeconds;
+        }
+
+        public void MarkAsIncomplete()
+        {
+            LastPositionSeconds = 0;
+            LastChapterIndex = 0;
+            LastEpubScrollRatio = 0;
+            LastComicPageIndex = 0;
+            LastEpubTtsPosition = null;
+        }
+
         public void NormalizeFilePaths()
         {
             FilePaths ??= new List<string>();

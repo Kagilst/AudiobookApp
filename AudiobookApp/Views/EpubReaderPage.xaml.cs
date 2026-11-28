@@ -30,9 +30,6 @@ namespace AudiobookApp.Views
 {
     public sealed partial class EpubReaderPage : Page
     {
-        private const string DarkModeSettingKey = "EpubReaderDarkMode";
-        private const string DarkModeFollowsSystemMigratedKey = "EpubReaderDarkModeFollowsSystem";
-
         private const double MinFontSize = 14;
         private const double MaxFontSize = 28;
         private const double DefaultFontSize = 18;
@@ -58,8 +55,6 @@ namespace AudiobookApp.Views
         private readonly DispatcherTimer _ttsSleepUiTimer = new() { Interval = TimeSpan.FromSeconds(1) };
         private int _chapterIndex;
         private int _searchHitIndex = -1;
-        /// <summary>Null means follow Windows light/dark setting.</summary>
-        private bool? _darkModeOverride;
         private bool _suppressScrollPersist;
         private bool _suppressChapterCombo;
         private bool _suppressDisplayControls;
@@ -81,6 +76,7 @@ namespace AudiobookApp.Views
         private string _contentWidthKey = "medium";
 
         public event Action<Book>? ProgressChanged;
+        public event Action? BackRequested;
 
         public EpubReaderPage(Book book)
         {
@@ -90,9 +86,7 @@ namespace AudiobookApp.Views
             BookTitleText.Text = book.Title;
             _book.EpubBookmarks ??= new List<EpubBookmark>();
             _book.EpubHighlights ??= new List<EpubHighlight>();
-            _darkModeOverride = ReadDarkModePreference();
             LoadReadingPreferences();
-            ApplyTheme();
             ApplyReadingPreferences(restoreScroll: false);
             SyncDisplayControls();
             BookmarkList.ItemsSource = _bookmarkItems;
@@ -128,26 +122,6 @@ namespace AudiobookApp.Views
             };
             PageScroller.ViewChanged += PageScroller_ViewChanged;
             PageScroller.SizeChanged += PageScroller_SizeChanged;
-        }
-
-        private void DarkModeButton_Click(object sender, RoutedEventArgs e)
-        {
-            var nextDark = !IsEffectivelyDark();
-            _darkModeOverride = nextDark;
-            SaveDarkModePreference(nextDark);
-            ApplyTheme();
-        }
-
-        private void ApplyTheme()
-        {
-            // Null override → follow Windows; otherwise force light/dark for this reader.
-            RootPage.RequestedTheme = _darkModeOverride switch
-            {
-                true => ElementTheme.Dark,
-                false => ElementTheme.Light,
-                _ => ElementTheme.Default
-            };
-            DarkModeButton.Content = IsEffectivelyDark() ? "Light mode" : "Dark mode";
         }
 
         private void LoadReadingPreferences()
@@ -393,63 +367,6 @@ namespace AudiobookApp.Views
             _contentWidthKey = tag;
             SaveReadingPreferences();
             ApplyReadingPreferences(restoreScroll: true);
-        }
-
-        private static bool? ReadDarkModePreference()
-        {
-            try
-            {
-                var values = ApplicationData.Current.LocalSettings.Values;
-
-                // One-time: drop old forced light/dark so the reader defaults to Windows.
-                if (!values.ContainsKey(DarkModeFollowsSystemMigratedKey))
-                {
-                    values.Remove(DarkModeSettingKey);
-                    values[DarkModeFollowsSystemMigratedKey] = true;
-                }
-
-                if (values.TryGetValue(DarkModeSettingKey, out var value) && value is bool dark)
-                    return dark;
-
-                // No override saved — follow Windows light/dark.
-                return null;
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        private static void SaveDarkModePreference(bool isDark)
-        {
-            try
-            {
-                ApplicationData.Current.LocalSettings.Values[DarkModeSettingKey] = isDark;
-            }
-            catch
-            {
-                // Ignore persistence failures; theme still applies for this session.
-            }
-        }
-
-        private static bool IsSystemInDarkMode()
-        {
-            try
-            {
-                return Application.Current.RequestedTheme == ApplicationTheme.Dark;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        private bool IsEffectivelyDark()
-        {
-            if (_darkModeOverride is bool forced)
-                return forced;
-
-            return RootPage.ActualTheme == ElementTheme.Dark || IsSystemInDarkMode();
         }
 
         private async Task LoadBookAsync()
@@ -1484,6 +1401,9 @@ namespace AudiobookApp.Views
             public int ItalicDepth { get; set; }
             public int UnderlineDepth { get; set; }
         }
+
+        private void BackButton_Click(object sender, RoutedEventArgs e) =>
+            BackRequested?.Invoke();
 
         private void PreviousChapter_Click(object sender, RoutedEventArgs e)
         {

@@ -184,8 +184,8 @@ namespace AudiobookApp.Views
                 {
                     _currentChapterIndex = index;
                     var chapter = _playback.Chapters[index];
-                    ChapterText.Text = $"{chapter.Title} ({index + 1}/{_playback.Chapters.Count})";
-                    ChapterText.Visibility = Visibility.Visible;
+                    ChapterButtonLabel.Text = $"{chapter.Title} ({index + 1}/{_playback.Chapters.Count})";
+                    ChapterButton.Visibility = Visibility.Visible;
                 }
 
                 var chapterInfo = _playback.Chapters[_currentChapterIndex < 0 ? 0 : _currentChapterIndex];
@@ -211,7 +211,9 @@ namespace AudiobookApp.Views
             }
             else
             {
-                ChapterText.Visibility = Visibility.Collapsed;
+                ChapterButton.Visibility = Visibility.Collapsed;
+                ChapterButtonLabel.Text = string.Empty;
+                _currentChapterIndex = -1;
                 var total = _playback.TotalDuration > TimeSpan.Zero
                     ? _playback.TotalDuration
                     : _playback.CurrentBook.Duration;
@@ -254,6 +256,38 @@ namespace AudiobookApp.Views
         private void PreviousButton_Click(object sender, RoutedEventArgs e) => _playback?.PreviousChapter();
 
         private void NextButton_Click(object sender, RoutedEventArgs e) => _playback?.NextChapter();
+
+        private void ChapterFlyout_Opening(object sender, object e)
+        {
+            if (_playback == null || !_playback.HasChapters)
+                return;
+
+            ChapterList.Items.Clear();
+            for (var i = 0; i < _playback.Chapters.Count; i++)
+            {
+                var chapter = _playback.Chapters[i];
+                ChapterList.Items.Add($"{i + 1}. {chapter.Title}");
+            }
+
+            if (_currentChapterIndex >= 0 && _currentChapterIndex < ChapterList.Items.Count)
+            {
+                ChapterList.SelectedIndex = _currentChapterIndex;
+                ChapterList.ScrollIntoView(ChapterList.Items[_currentChapterIndex]);
+            }
+        }
+
+        private void ChapterList_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            if (_playback == null || e.ClickedItem == null)
+                return;
+
+            var index = ChapterList.Items.IndexOf(e.ClickedItem);
+            if (index < 0 || index >= _playback.Chapters.Count)
+                return;
+
+            _playback.SeekTo(_playback.Chapters[index].Start);
+            ChapterFlyout.Hide();
+        }
 
         private void ExpandButton_Click(object sender, RoutedEventArgs e) => ExpandRequested?.Invoke();
 

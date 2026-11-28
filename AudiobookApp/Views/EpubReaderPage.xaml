@@ -8,8 +8,24 @@
 
     <Grid Padding="24" ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,*,Auto">
 
-        <!-- Top: title + display / theme (right) -->
-        <Grid Grid.Column="1"
+        <!-- Top-left: back (above sidebar), same look as audiobook/comic -->
+        <Button x:Name="BackButton"
+                Grid.Row="0"
+                Grid.Column="0"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Margin="0,0,0,16"
+                Padding="10,8"
+                Click="BackButton_Click"
+                ToolTipService.ToolTip="Back to library">
+            <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                      Glyph="&#xE72B;"
+                      FontSize="16"/>
+        </Button>
+
+        <!-- Top: title + settings -->
+        <Grid Grid.Row="0"
+              Grid.Column="1"
               Margin="0,0,0,16"
               ColumnDefinitions="*,Auto"
               ColumnSpacing="12">
@@ -42,19 +58,9 @@
                     <Flyout x:Name="SettingsFlyout" Placement="Bottom">
                         <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">
                             <StackPanel Width="300" Spacing="14" Padding="4">
-                                <TextBlock Text="Appearance"
-                                           FontWeight="SemiBold"
-                                           FontSize="15"/>
-                                <Button x:Name="DarkModeButton"
-                                        Content="Dark mode"
-                                        Click="DarkModeButton_Click"
-                                        HorizontalAlignment="Stretch"
-                                        Padding="12,8"/>
-
                                 <TextBlock Text="Text"
                                            FontWeight="SemiBold"
-                                           FontSize="15"
-                                           Margin="0,4,0,0"/>
+                                           FontSize="15"/>
                                 <TextBlock Text="Text size" FontWeight="SemiBold"/>
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                     <Button x:Name="FontSizeMinusButton"

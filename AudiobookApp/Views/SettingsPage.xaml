@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="AudiobookApp.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+
+    <Grid Padding="28" RowDefinitions="Auto,*" RowSpacing="16">
+        <StackPanel Spacing="4">
+            <TextBlock Text="Settings"
+                       FontSize="28"
+                       FontWeight="SemiBold"/>
+            <TextBlock Text="App-wide preferences for appearance and your library."
+                       Opacity="0.75"
+                       TextWrapping="WrapWholeWords"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="20" MaxWidth="520" HorizontalAlignment="Left">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Appearance"
+                               FontSize="18"
+                               FontWeight="SemiBold"/>
+                    <TextBlock Text="Applies to the whole app, including the title bar."
+                               Opacity="0.7"
+                               TextWrapping="WrapWholeWords"/>
+                    <Button x:Name="ThemeButton"
+                            Click="ThemeButton_Click"
+                            HorizontalAlignment="Left"
+                            Padding="16,10"
+                            MinWidth="160">
+                        <TextBlock x:Name="ThemeButtonLabel" Text="Dark mode"/>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Updates"
+                               FontSize="18"
+                               FontWeight="SemiBold"/>
+                    <TextBlock x:Name="UpdateVersionText"
+                               Opacity="0.7"
+                               TextWrapping="WrapWholeWords"/>
+                    <TextBlock Text="Downloads the latest Setup.exe from GitHub and runs it to upgrade this install."
+                               Opacity="0.7"
+                               TextWrapping="WrapWholeWords"/>
+                    <Button x:Name="CheckUpdatesButton"
+                            Click="CheckUpdatesButton_Click"
+                            HorizontalAlignment="Left"
+                            Padding="16,10"
+                            MinWidth="160">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <FontIcon Glyph="&#xE895;" FontSize="14"/>
+                            <TextBlock x:Name="CheckUpdatesButtonLabel"
+                                       Text="Check for updates"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <TextBlock x:Name="UpdateStatusText"
+                               Opacity="0.75"
+                               TextWrapping="WrapWholeWords"/>
+                    <ProgressBar x:Name="UpdateProgressBar"
+                                 Height="4"
+                                 Minimum="0"
+                                 Maximum="1"
+                                 Visibility="Collapsed"/>
+                </StackPanel>
+
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Library"
+                               FontSize="18"
+                               FontWeight="SemiBold"/>
+                    <TextBlock Text="Remove every book and series from this device. This cannot be undone."
+                               Opacity="0.7"
+                               TextWrapping="WrapWholeWords"/>
+                    <Button x:Name="ClearLibraryButton"
+                            Click="ClearLibraryButton_Click"
+                            HorizontalAlignment="Left"
+                            Padding="16,10">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <SymbolIcon Symbol="Delete"/>
+                            <TextBlock Text="Clear library" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

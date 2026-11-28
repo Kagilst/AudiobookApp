@@ -34,23 +34,34 @@ namespace AudiobookApp.Views
             // Clear any previously locked size so measure reflects true content height.
             ClearValue(WidthProperty);
             ClearValue(HeightProperty);
-            UpdateLayout();
 
+            // Unconstrained measure only — do not UpdateLayout afterward or the parent
+            // window (already shrunk) re-constrains us and clips seek/pin out of DesiredSize.
             RootGrid.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
             var desired = RootGrid.DesiredSize;
             RootGrid.Arrange(new Windows.Foundation.Rect(0, 0, desired.Width, desired.Height));
-            UpdateLayout();
 
-            // Prefer the bottom of the seek track so leftover stretch height is discarded.
             double width = desired.Width;
             double height = desired.Height;
+
+            // Prefer the bottom of the seek track so leftover stretch height is discarded.
             if (SeekTrack.ActualHeight > 0)
             {
-                var point = SeekTrack.TransformToVisual(RootGrid)
+                var bottom = SeekTrack.TransformToVisual(RootGrid)
                     .TransformPoint(new Windows.Foundation.Point(0, SeekTrack.ActualHeight));
-                // Include border + bottom padding; BorderThickness is outside the padding box.
-                height = point.Y + RootGrid.Padding.Bottom + RootGrid.BorderThickness.Bottom;
-                width = Math.Max(desired.Width, RootGrid.ActualWidth);
+                height = Math.Max(
+                    height,
+                    bottom.Y + RootGrid.Padding.Bottom + RootGrid.BorderThickness.Bottom);
+            }
+
+            // Right edge of the pin control — DesiredWidth can under-report slightly.
+            if (PinButton.ActualWidth > 0)
+            {
+                var right = PinButton.TransformToVisual(RootGrid)
+                    .TransformPoint(new Windows.Foundation.Point(PinButton.ActualWidth, 0));
+                width = Math.Max(
+                    width,
+                    right.X + RootGrid.Padding.Right + RootGrid.BorderThickness.Right);
             }
 
             return new Windows.Foundation.Size(
@@ -143,7 +154,8 @@ namespace AudiobookApp.Views
                 SeriesLineText.Visibility = Visibility.Collapsed;
                 TitleText.Text = "No book";
                 AuthorText.Text = string.Empty;
-                ChapterText.Text = string.Empty;
+                ChapterButtonLabel.Text = string.Empty;
+                ChapterButton.Visibility = Visibility.Collapsed;
                 return;
             }
 
@@ -207,8 +219,8 @@ namespace AudiobookApp.Views
 
             if (!_playback.HasChapters)
             {
-                ChapterText.Text = string.Empty;
-                ChapterText.Visibility = Visibility.Collapsed;
+                ChapterButtonLabel.Text = string.Empty;
+                ChapterButton.Visibility = Visibility.Collapsed;
                 _currentChapterIndex = -1;
                 return;
             }
@@ -216,15 +228,47 @@ namespace AudiobookApp.Views
             var index = _playback.FindChapterIndex(_playback.GetAbsolutePosition());
             if (index < 0 || index >= _playback.Chapters.Count)
             {
-                ChapterText.Text = string.Empty;
-                ChapterText.Visibility = Visibility.Collapsed;
+                ChapterButtonLabel.Text = string.Empty;
+                ChapterButton.Visibility = Visibility.Collapsed;
                 return;
             }
 
             _currentChapterIndex = index;
             var count = _playback.Chapters.Count;
-            ChapterText.Text = $"Chapter ({index + 1}/{count})";
-            ChapterText.Visibility = Visibility.Visible;
+            ChapterButtonLabel.Text = $"Chapter ({index + 1}/{count})";
+            ChapterButton.Visibility = Visibility.Visible;
+        }
+
+        private void ChapterFlyout_Opening(object sender, object e)
+        {
+            if (_playback == null || !_playback.HasChapters)
+                return;
+
+            ChapterList.Items.Clear();
+            for (var i = 0; i < _playback.Chapters.Count; i++)
+            {
+                var chapter = _playback.Chapters[i];
+                ChapterList.Items.Add($"{i + 1}. {chapter.Title}");
+            }
+
+            if (_currentChapterIndex >= 0 && _currentChapterIndex < ChapterList.Items.Count)
+            {
+                ChapterList.SelectedIndex = _currentChapterIndex;
+                ChapterList.ScrollIntoView(ChapterList.Items[_currentChapterIndex]);
+            }
+        }
+
+        private void ChapterList_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            if (_playback == null || e.ClickedItem == null)
+                return;
+
+            var index = ChapterList.Items.IndexOf(e.ClickedItem);
+            if (index < 0 || index >= _playback.Chapters.Count)
+                return;
+
+            _playback.SeekTo(_playback.Chapters[index].Start);
+            ChapterFlyout.Hide();
         }
 
         private void UpdateProgressSlider()

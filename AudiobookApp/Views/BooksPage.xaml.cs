@@ -53,27 +53,6 @@ namespace AudiobookApp.Views
             BooksGrid.ItemsSource = _displayItems;
             SetDisplayMode(useIconView: true);
 
-            Loaded += (_, _) =>
-            {
-                AppThemeService.ThemeChanged -= UpdateThemeButtonLabel;
-                AppThemeService.ThemeChanged += UpdateThemeButtonLabel;
-                UpdateThemeButtonLabel();
-            };
-            Unloaded += (_, _) => AppThemeService.ThemeChanged -= UpdateThemeButtonLabel;
-        }
-
-        private void ThemeButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (App.MainWindow is not Window window)
-                return;
-
-            AppThemeService.Toggle(window);
-            UpdateThemeButtonLabel();
-        }
-
-        private void UpdateThemeButtonLabel()
-        {
-            ThemeButtonLabel.Text = AppThemeService.ToggleButtonLabel(App.MainWindow);
         }
 
         public event EventHandler? ImportRequested;
@@ -657,13 +636,18 @@ namespace AudiobookApp.Views
                 }
                 else
                 {
-                    var inSeries = FindSeriesForBook(item.Book) != null;
+                    var book = item.Book;
+                    var inSeries = FindSeriesForBook(book) != null;
+                    var hasProgress = book?.HasReadingProgress == true;
+                    var isComplete = book?.IsCompleted == true;
                     menuItem.Visibility = tag switch
                     {
                         "RenameSeries" or "DisbandSeries" or "ReorderSeries" => Visibility.Collapsed,
                         "RemoveFromSeries" => inSeries ? Visibility.Visible : Visibility.Collapsed,
                         "AddToSeries" => !inSeries && _allSeries.Count > 0 ? Visibility.Visible : Visibility.Collapsed,
                         "CreateSeries" => Visibility.Visible,
+                        "MarkComplete" => !isComplete ? Visibility.Visible : Visibility.Collapsed,
+                        "MarkIncomplete" => hasProgress ? Visibility.Visible : Visibility.Collapsed,
                         "EditBook" or "RemoveBook" or "Rate" or "AddTags" => Visibility.Visible,
                         _ => Visibility.Visible
                     };
@@ -676,6 +660,65 @@ namespace AudiobookApp.Views
                         menuItem.Visibility = Visibility.Visible;
                     }
                 }
+            }
+        }
+
+        private void SeriesMemberContextFlyout_Opening(object sender, object e)
+        {
+            if (sender is not MenuFlyout flyout)
+                return;
+
+            var book = (flyout.Target as FrameworkElement)?.DataContext is SeriesMemberRow row
+                ? row.Book
+                : null;
+
+            foreach (var menuItem in flyout.Items.OfType<MenuFlyoutItem>())
+            {
+                var tag = menuItem.Tag as string;
+                menuItem.Visibility = tag switch
+                {
+                    "MarkComplete" => book != null && !book.IsCompleted ? Visibility.Visible : Visibility.Collapsed,
+                    "MarkIncomplete" => book?.HasReadingProgress == true ? Visibility.Visible : Visibility.Collapsed,
+                    _ => Visibility.Visible
+                };
+            }
+        }
+
+        private void MarkComplete_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is LibraryDisplayItem { Book: { } book })
+            {
+                book.MarkAsComplete();
+                BookEdited?.Invoke(book);
+            }
+        }
+
+        private void MarkIncomplete_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is LibraryDisplayItem { Book: { } book })
+            {
+                book.MarkAsIncomplete();
+                BookEdited?.Invoke(book);
+            }
+        }
+
+        private void SeriesMemberMarkComplete_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is SeriesMemberRow row)
+            {
+                row.Book.MarkAsComplete();
+                row.NotifyProgressChanged();
+                BookEdited?.Invoke(row.Book);
+            }
+        }
+
+        private void SeriesMemberMarkIncomplete_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is SeriesMemberRow row)
+            {
+                row.Book.MarkAsIncomplete();
+                row.NotifyProgressChanged();
+                BookEdited?.Invoke(row.Book);
             }
         }
 
@@ -1275,6 +1318,11 @@ namespace AudiobookApp.Views
             {
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RatingValue)));
             }
+
+            public void NotifyProgressChanged()
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ProgressText)));
+            }
         }
 
         private sealed class LibraryDisplayItem : INotifyPropertyChanged
@@ -1302,7 +1350,8 @@ namespace AudiobookApp.Views
                 if (IsSeries && Series != null)
                 {
                     Title = Series.Name;
-                    Subtitle = Members.Count == 1 ? "1 book" : $"{Members.Count} books";
+                    var finished = Members.Count(m => m.IsCompleted);
+                    Subtitle = $"({finished}/{Members.Count}) Books Finished";
                     CoverPaths = Members.Take(3)
                         .Select(m => m.EffectiveCoverPath)
                         .Where(p => !string.IsNullOrWhiteSpace(p))

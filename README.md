@@ -4,7 +4,9 @@ A Windows desktop app for audiobooks, EPUB novels, and comics — local library,
 
 ## Download (Windows x64)
 
-**[Download installer](https://github.com/Kagilst/AudiobookApp/releases/latest/download/AudiobookApp-Setup-x64.exe)**
+These links always resolve to the **latest** GitHub Release assets:
+
+**[Download installer (latest)](https://github.com/Kagilst/AudiobookApp/releases/latest/download/AudiobookApp-Setup-x64.exe)**
 
 1. Run `AudiobookApp-Setup-x64.exe`  
 2. Open **AudiobookApp** from the Start menu or Windows Search  
@@ -12,9 +14,9 @@ A Windows desktop app for audiobooks, EPUB novels, and comics — local library,
 
 Your library data is stored in `%LocalAppData%\AudiobookApp\`.
 
-> The download link points at the latest GitHub Release asset named `AudiobookApp-Setup-x64.exe`.
+Installed copies can also update from **Settings → Check for updates**.
 
-**[Portable zip](https://github.com/Kagilst/AudiobookApp/releases/latest/download/AudiobookApp-win-x64-portable.zip)** — unzip and run `AudiobookApp.exe` (no installer).
+**[Portable zip (latest)](https://github.com/Kagilst/AudiobookApp/releases/latest/download/AudiobookApp-win-x64-portable.zip)** — unzip and run `AudiobookApp.exe` (no installer).
 
 ## Features
 

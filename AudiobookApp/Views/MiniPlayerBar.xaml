@@ -54,11 +54,33 @@
                     <TextBlock x:Name="TitleText"
                                FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis"/>
-                    <TextBlock x:Name="ChapterText"
-                               FontSize="12"
-                               Opacity="0.75"
-                               TextTrimming="CharacterEllipsis"
-                               Visibility="Collapsed"/>
+                    <Button x:Name="ChapterButton"
+                            Padding="0"
+                            MinHeight="0"
+                            MinWidth="0"
+                            HorizontalAlignment="Left"
+                            HorizontalContentAlignment="Left"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Visibility="Collapsed"
+                            ToolTipService.ToolTip="Go to chapter">
+                        <Button.Flyout>
+                            <Flyout x:Name="ChapterFlyout"
+                                    Placement="Top"
+                                    Opening="ChapterFlyout_Opening">
+                                <ListView x:Name="ChapterList"
+                                          Width="280"
+                                          MaxHeight="220"
+                                          SelectionMode="Single"
+                                          IsItemClickEnabled="True"
+                                          ItemClick="ChapterList_ItemClick"/>
+                            </Flyout>
+                        </Button.Flyout>
+                        <TextBlock x:Name="ChapterButtonLabel"
+                                   FontSize="12"
+                                   Opacity="0.75"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </Button>
                 </StackPanel>
 
                 <StackPanel Grid.Column="2"

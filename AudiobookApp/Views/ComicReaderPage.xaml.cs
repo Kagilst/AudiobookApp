@@ -28,6 +28,7 @@ namespace AudiobookApp.Views
         private double _zoom = 1.0;
 
         public event Action<Book>? ProgressChanged;
+        public event Action? BackRequested;
 
         public ComicReaderPage(Book book)
         {
@@ -148,6 +149,9 @@ namespace AudiobookApp.Views
             SaveDisplaySettings();
             ApplyLayoutToImages();
         }
+
+        private void BackButton_Click(object sender, RoutedEventArgs e) =>
+            BackRequested?.Invoke();
 
         private void ZoomMinusButton_Click(object sender, RoutedEventArgs e)
         {
@@ -369,7 +373,20 @@ namespace AudiobookApp.Views
 
         private void PersistProgress()
         {
-            _book.LastComicPageIndex = Math.Clamp(_pageIndex, 0, Math.Max(0, _comic.PageCount - 1));
+            var pageCount = Math.Max(_comic.PageCount, 0);
+            _book.LastComicPageIndex = Math.Clamp(_pageIndex, 0, Math.Max(0, pageCount - 1));
+
+            // Keep library ProgressPercent / IsCompleted in sync (same pattern as EPUB).
+            if (pageCount <= 1)
+            {
+                _book.Duration = TimeSpan.FromSeconds(1);
+                _book.LastPositionSeconds = pageCount == 0 || _pageIndex >= pageCount - 1 ? 1 : 0;
+            }
+            else
+            {
+                _book.Duration = TimeSpan.FromSeconds(pageCount - 1);
+                _book.LastPositionSeconds = Math.Clamp(_pageIndex, 0, pageCount - 1);
+            }
         }
 
         private static async Task<BitmapImage> CreateBitmapAsync(byte[] bytes)

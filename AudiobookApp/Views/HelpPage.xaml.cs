@@ -33,8 +33,8 @@ namespace AudiobookApp.Views
                 new HelpSection(
                     "Getting around",
                     "Use the left pane to switch library scope. Full Library shows audiobooks, novels, and comics together. Audiobooks, Novels, and Comics each narrow the list to one media type.\n\n" +
-                    "Help and Clear library are at the bottom of the left pane. Clear library removes every book and series after you confirm.",
-                    ("getting-around.png", "Left pane: library tabs above, Help and Clear library at the bottom.")),
+                    "Help and Settings are at the bottom of the left pane. Settings includes light/dark mode for the whole app and Clear library.",
+                    ("getting-around.png", "Left pane: library tabs above, Help and Settings at the bottom.")),
 
                 new HelpSection(
                     "Importing books",
@@ -127,7 +127,7 @@ namespace AudiobookApp.Views
                     "Open an EPUB (Novels) to read in the built-in reader. Images that ship inside the EPUB are shown inline with the text.\n\n" +
                     "The left toolbar has Contents (table of contents), Bookmarks, Search, Highlight, and Listen. Previous / Next and the chapter list at the bottom move between sections. Reading position is saved automatically.\n\n" +
                     "• Bookmarks — add a named bookmark at your current place; open Bookmarks to jump or delete.\n" +
-                    "• Settings (gear, top right) — appearance (light/dark), text size, font, line spacing, page width, and text-to-speech voice, volume, speed, sleep timer, and Stop.\n" +
+                    "• Settings (gear, top right) — text size, font, line spacing, page width, and text-to-speech voice, volume, speed, sleep timer, and Stop. App light/dark mode is under Settings in the left pane.\n" +
                     "• Highlights — select text, right-click, and choose a color (or Highlight + note). Notes appear in the foldable right margin — click a long note to expand it. Nearby notes share a tab strip colored by highlight; numbered tabs stay distinct even when colors match. Open Highlights to browse them (note above text, chapter and position below); right-click a list item or a margin note to edit or delete.\n" +
                     "• Dictionary — select a word, right-click, and choose Look up… for an offline English definition (Princeton WordNet).\n" +
                     "• Listen — play or pause continuous speech across chapters. Listening resumes where you left off. Set a sleep timer in Settings to stop after 5–60 minutes.",

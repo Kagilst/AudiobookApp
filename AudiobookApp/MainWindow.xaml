@@ -9,10 +9,32 @@
         mc:Ignorable="d"
         Title="AudiobookApp">
 
+    <!--
+      Title + MiniPlayer are Auto rows on the root grid so the seek bar is never
+      squeezed off-screen by NavigationView after the custom title bar takes space.
+    -->
     <Grid x:Name="RootGrid"
-          Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-        <Grid x:Name="NormalShell"
-              RowDefinitions="*,Auto">
+          Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+          RowDefinitions="Auto,*,Auto">
+        <Grid x:Name="AppTitleBar"
+              Height="32"
+              Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+            <StackPanel Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center"
+                        Margin="10,0,0,0">
+                <Image x:Name="AppTitleIcon"
+                       Width="16"
+                       Height="16"
+                       VerticalAlignment="Center"
+                       Stretch="Uniform"/>
+                <TextBlock Text="AudiobookApp"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid x:Name="NormalShell" Grid.Row="1">
             <NavigationView x:Name="RootNav"
                             PaneDisplayMode="Left"
                             IsBackButtonVisible="Collapsed"
@@ -79,14 +101,14 @@
                                 <TextBlock Text="Help"/>
                             </StackPanel>
                         </Button>
-                        <Button x:Name="ClearLibraryButton"
-                                Click="ClearLibrary_Click"
+                        <Button x:Name="SettingsButton"
+                                Click="Settings_Click"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left"
                                 Padding="12,10">
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <SymbolIcon Symbol="Delete"/>
-                                <TextBlock Text="Clear library"/>
+                                <FontIcon Glyph="&#xE713;" FontSize="16"/>
+                                <TextBlock Text="Settings"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -94,13 +116,15 @@
 
                 <Frame x:Name="ContentFrame"/>
             </NavigationView>
-
-            <views:MiniPlayerBar x:Name="MiniPlayer"
-                                 Grid.Row="1"
-                                 Visibility="Collapsed"/>
         </Grid>
 
+        <views:MiniPlayerBar x:Name="MiniPlayer"
+                             Grid.Row="2"
+                             Visibility="Collapsed"/>
+
         <views:CompactPlayerBar x:Name="CompactPlayer"
+                                Grid.Row="0"
+                                Grid.RowSpan="3"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Top"
                                 Visibility="Collapsed"/>

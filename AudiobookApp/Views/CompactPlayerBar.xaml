@@ -99,24 +99,51 @@
             <StackPanel Grid.Column="3"
                         VerticalAlignment="Center"
                         Margin="6,0"
-                        Spacing="0"
-                        IsHitTestVisible="False">
-                <local:MarqueeText x:Name="SeriesLineText"
-                                   FontSize="10"
-                                   TextOpacity="0.75"
-                                   LineHeight="13"/>
-                <local:MarqueeText x:Name="TitleText"
-                                   FontSize="11"
-                                   FontWeight="SemiBold"
-                                   LineHeight="14"/>
-                <local:MarqueeText x:Name="AuthorText"
-                                   FontSize="10"
-                                   TextOpacity="0.8"
-                                   LineHeight="13"/>
-                <local:MarqueeText x:Name="ChapterText"
-                                   FontSize="10"
-                                   TextOpacity="0.75"
-                                   LineHeight="13"/>
+                        Spacing="0">
+                <StackPanel Spacing="0" IsHitTestVisible="False">
+                    <local:MarqueeText x:Name="SeriesLineText"
+                                       FontSize="10"
+                                       TextOpacity="0.75"
+                                       LineHeight="13"/>
+                    <local:MarqueeText x:Name="TitleText"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       LineHeight="14"/>
+                    <local:MarqueeText x:Name="AuthorText"
+                                       FontSize="10"
+                                       TextOpacity="0.8"
+                                       LineHeight="13"/>
+                </StackPanel>
+                <Button x:Name="ChapterButton"
+                        Padding="0"
+                        MinHeight="0"
+                        MinWidth="0"
+                        Height="13"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Visibility="Collapsed"
+                        ToolTipService.ToolTip="Go to chapter">
+                    <Button.Flyout>
+                        <Flyout x:Name="ChapterFlyout"
+                                Placement="Bottom"
+                                ShouldConstrainToRootBounds="False"
+                                Opening="ChapterFlyout_Opening">
+                            <ListView x:Name="ChapterList"
+                                      Width="240"
+                                      MaxHeight="180"
+                                      SelectionMode="Single"
+                                      IsItemClickEnabled="True"
+                                      ItemClick="ChapterList_ItemClick"/>
+                        </Flyout>
+                    </Button.Flyout>
+                    <TextBlock x:Name="ChapterButtonLabel"
+                               FontSize="10"
+                               Opacity="0.75"
+                               TextTrimming="CharacterEllipsis"
+                               TextWrapping="NoWrap"/>
+                </Button>
             </StackPanel>
 
             <Border Grid.Column="4"

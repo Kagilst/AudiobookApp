@@ -41,6 +41,7 @@ namespace AudiobookApp
         private SizeInt32 _restoreSize;
         private PointInt32 _restorePosition;
         private bool _hadRestoreBounds;
+        private bool _restoreWasMaximized;
 
         private readonly string booksPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -55,6 +56,7 @@ namespace AudiobookApp
         public MainWindow()
         {
             InitializeComponent();
+            SetupCustomTitleBar();
             AppThemeService.Initialize(this);
 
             LoadBooks();
@@ -123,8 +125,62 @@ namespace AudiobookApp
             ShowTab(LibraryTab.FullLibrary);
         }
 
-        private void MainWindow_Activated(object sender, WindowActivatedEventArgs args) =>
+        private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
+        {
             EnsureAppWindow();
+            // Re-apply caption button colors after the HWND is fully live (first activate).
+            if (args.WindowActivationState != WindowActivationState.Deactivated)
+                AppThemeService.Apply(this);
+        }
+
+        private void SetupCustomTitleBar()
+        {
+            // Paint the caption with app content so Win10/Win11 both match theme immediately.
+            ExtendsContentIntoTitleBar = true;
+            SetTitleBar(AppTitleBar);
+            LoadTitleBarIcon();
+
+            EnsureAppWindow();
+            if (_appWindow?.TitleBar != null)
+                _appWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
+        }
+
+        private void LoadTitleBarIcon()
+        {
+            try
+            {
+                // Prefer a PNG on disk — WinUI Image often leaves .ico sources blank.
+                string[] candidates =
+                [
+                    Path.Combine(AppContext.BaseDirectory, "Assets", "StoreLogo.png"),
+                    Path.Combine(AppContext.BaseDirectory, "Assets", "Square44x44Logo.targetsize-24_altform-unplated.png"),
+                ];
+
+                foreach (var path in candidates)
+                {
+                    if (!File.Exists(path))
+                        continue;
+
+                    AppTitleIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(
+                        new Uri(path, UriKind.Absolute));
+                    return;
+                }
+            }
+            catch
+            {
+                // Title text still shows without an icon.
+            }
+        }
+
+        private void RestoreCustomTitleBar()
+        {
+            AppTitleBar.Visibility = Visibility.Visible;
+            ExtendsContentIntoTitleBar = true;
+            SetTitleBar(AppTitleBar);
+
+            if (_appWindow?.TitleBar != null)
+                _appWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
+        }
 
         private void FullLibrary_Click(object sender, RoutedEventArgs e) => ShowTab(LibraryTab.FullLibrary);
 
@@ -141,7 +197,16 @@ namespace AudiobookApp
             UpdateMiniPlayerVisibility();
         }
 
-        private async void ClearLibrary_Click(object sender, RoutedEventArgs e)
+        private void Settings_Click(object sender, RoutedEventArgs e)
+        {
+            _showingFullPlayer = false;
+            var page = new SettingsPage();
+            page.ClearLibraryRequested += async () => await ClearLibraryAsync();
+            ContentFrame.Content = page;
+            UpdateMiniPlayerVisibility();
+        }
+
+        private async System.Threading.Tasks.Task ClearLibraryAsync()
         {
             var confirm = await new ContentDialog
             {
@@ -335,18 +400,55 @@ namespace AudiobookApp
             if (_appWindow == null)
                 return;
 
+            // Maximized windows ignore resize — remember and leave that state before shrinking.
+            var wasMaximized = _presenter?.State == OverlappedPresenterState.Maximized;
+            _restoreWasMaximized = wasMaximized;
+
             _compactMode = true;
 
-            // Capture pre-compact bounds only when the window still looks like a normal app frame.
-            var current = _appWindow.Size;
-            if (!_hadRestoreBounds || current.Width >= 900 && current.Height >= 600)
+            // Hide during the transition so Restore + place don't flash in-place then teleport.
+            try
             {
-                _restoreSize = current;
-                _restorePosition = _appWindow.Position;
-                _hadRestoreBounds = true;
+                _appWindow.Hide();
+            }
+            catch
+            {
+            }
+
+            if (wasMaximized)
+            {
+                try
+                {
+                    _presenter!.Restore();
+                }
+                catch
+                {
+                }
+
+                // Capture the normal (non-maximized) restore rect while hidden.
+                // Maximizing later from the tiny compact size would otherwise make
+                // Windows remember that sliver as the unmaximize size.
+                var restored = _appWindow.Size;
+                if (restored.Width >= 900 && restored.Height >= 600)
+                {
+                    _restoreSize = restored;
+                    _restorePosition = _appWindow.Position;
+                    _hadRestoreBounds = true;
+                }
+            }
+            else
+            {
+                var current = _appWindow.Size;
+                if (!_hadRestoreBounds || current.Width >= 900 && current.Height >= 600)
+                {
+                    _restoreSize = current;
+                    _restorePosition = _appWindow.Position;
+                    _hadRestoreBounds = true;
+                }
             }
 
             NormalShell.Visibility = Visibility.Collapsed;
+            AppTitleBar.Visibility = Visibility.Collapsed;
             CompactPlayer.Visibility = Visibility.Visible;
             CompactPlayer.IsPinned = false;
             UpdateMiniPlayerVisibility();
@@ -373,36 +475,62 @@ namespace AudiobookApp
             }
 
             CompactPlayer.UpdateLayout();
-            ResizeCompactToContent();
-            PositionCompactNearBottomRight();
+            PlaceCompactAtBottomRight();
 
-            // Re-measure after title-bar collapse + first layout pass.
+            try
+            {
+                _appWindow?.Show();
+            }
+            catch
+            {
+            }
+
+            // Re-measure after title-bar collapse + first layout pass (still bottom-right, one shot).
             DispatcherQueue.TryEnqueue(() =>
             {
                 if (!_compactMode)
-                return;
+                    return;
 
                 CompactPlayer.UpdateLayout();
-                ResizeCompactToContent();
+                PlaceCompactAtBottomRight();
             });
         }
 
-        private void ResizeCompactToContent()
+        private void PlaceCompactAtBottomRight()
         {
+            if (_appWindow == null)
+                return;
+
             var size = CompactPlayer.GetContentSize();
-            var width = size.Width;
-            var height = size.Height;
-            if (width < 100)
-                width = 560;
-            if (height < 40)
-                height = 56;
+            var widthDip = size.Width;
+            var heightDip = size.Height;
+            if (widthDip < 100)
+                widthDip = 560;
+            if (heightDip < 40)
+                heightDip = 56;
 
-            width = Math.Ceiling(width);
-            height = Math.Ceiling(height);
+            // Ceiling + 1 DIP so DPI rounding / DWM never clips the seek row or pin.
+            widthDip = Math.Ceiling(widthDip) + 1;
+            heightDip = Math.Ceiling(heightDip) + 1;
 
-            CompactPlayer.Width = width;
-            CompactPlayer.Height = height;
-            ResizeClientToDip(width, height);
+            CompactPlayer.Width = widthDip;
+            CompactPlayer.Height = heightDip;
+
+            if (_presenter?.State == OverlappedPresenterState.Maximized)
+            {
+                try
+                {
+                    _presenter.Restore();
+                }
+                catch
+                {
+                }
+            }
+
+            // ResizeClient sizes the XAML client; MoveAndResize sizes the outer frame and
+            // under-sizes the client (clips seek bar + pin) once borders/title are removed.
+            ResizeClientToDip(widthDip, heightDip);
+            PositionCompactNearBottomRight();
         }
 
         private void ExitCompactMode()
@@ -410,33 +538,12 @@ namespace AudiobookApp
             if (!_compactMode)
                 return;
 
+            var restoreMaximized = _restoreWasMaximized;
+            _restoreWasMaximized = false;
             _compactMode = false;
             CompactPlayer.IsPinned = false;
 
-            // Restore a full-size window first so the shell isn't laid out in the tiny compact frame.
             EnsureAppWindow();
-            RestoreFullWindowBounds();
-
-            try
-            {
-                // Clear custom title bar while ExtendsContentIntoTitleBar is still true.
-                if (ExtendsContentIntoTitleBar)
-                    SetTitleBar(RootGrid);
-                ExtendsContentIntoTitleBar = false;
-            }
-            catch
-            {
-                ExtendsContentIntoTitleBar = false;
-            }
-
-            try
-            {
-                if (_appWindow?.TitleBar != null)
-                    _appWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
-            }
-            catch
-            {
-            }
 
             try
             {
@@ -459,9 +566,13 @@ namespace AudiobookApp
             CompactPlayer.ClearValue(FrameworkElement.HeightProperty);
             CompactPlayer.Visibility = Visibility.Collapsed;
             NormalShell.Visibility = Visibility.Visible;
+            RestoreCustomTitleBar();
 
-            // Chrome changes can alter outer size — restore again after shell is visible.
-            RestoreFullWindowBounds();
+            // Caption button colors may need a refresh after compact chrome changes.
+            AppThemeService.Apply(this);
+
+            // Restore prior window geometry (maximized, or last size/position).
+            RestoreFullWindowBounds(restoreMaximized);
             Activate();
             UpdateMiniPlayerVisibility();
 
@@ -470,12 +581,23 @@ namespace AudiobookApp
                 if (_compactMode)
                     return;
 
-                RestoreFullWindowBounds();
+                // Do not MoveAndResize again after a successful Maximize — that leaves the
+                // caption icon showing restored-from-max while the frame is not maximized.
+                if (restoreMaximized)
+                {
+                    if (_presenter?.State != OverlappedPresenterState.Maximized)
+                        RestoreFullWindowBounds(maximize: true);
+                }
+                else
+                {
+                    RestoreFullWindowBounds(maximize: false);
+                }
+
                 Activate();
             });
         }
 
-        private void RestoreFullWindowBounds()
+        private void RestoreFullWindowBounds(bool maximize = false)
         {
             if (_appWindow == null)
                 return;
@@ -496,6 +618,39 @@ namespace AudiobookApp
 
             var x = _hadRestoreBounds ? _restorePosition.X : _appWindow.Position.X;
             var y = _hadRestoreBounds ? _restorePosition.Y : _appWindow.Position.Y;
+
+            if (maximize && _presenter != null)
+            {
+                // Already maximized — leave it alone.
+                if (_presenter.State == OverlappedPresenterState.Maximized)
+                    return;
+
+                // Seed the normal restore rect, then maximize. Never MoveAndResize after Maximize.
+                try
+                {
+                    _appWindow.MoveAndResize(new RectInt32(x, y, width, height));
+                }
+                catch
+                {
+                    try
+                    {
+                        _appWindow.Resize(new SizeInt32(width, height));
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                try
+                {
+                    _presenter.Maximize();
+                }
+                catch
+                {
+                }
+
+                return;
+            }
 
             try
             {
@@ -535,6 +690,18 @@ namespace AudiobookApp
             if (_appWindow == null)
                 return;
 
+            // Resize is ignored while maximized — force restored first.
+            if (_presenter?.State == OverlappedPresenterState.Maximized)
+            {
+                try
+                {
+                    _presenter.Restore();
+                }
+                catch
+                {
+                }
+            }
+
             var scale = GetDpiScale();
             var size = new SizeInt32(
                 (int)Math.Round(widthDip * scale),
@@ -547,7 +714,13 @@ namespace AudiobookApp
             catch
             {
                 // Fallback if ResizeClient isn't available for this presenter.
-                _appWindow.Resize(size);
+                try
+                {
+                    _appWindow.Resize(size);
+                }
+                catch
+                {
+                }
             }
         }
 
@@ -1584,6 +1757,7 @@ namespace AudiobookApp
                 _showingFullPlayer = true;
                 var reader = new EpubReaderPage(book);
                 reader.ProgressChanged += _ => SaveBooks();
+                reader.BackRequested += () => ShowTab(_currentTab);
                 ContentFrame.Content = reader;
                 UpdateMiniPlayerVisibility();
             }
@@ -1608,6 +1782,7 @@ namespace AudiobookApp
                 _showingFullPlayer = true;
                 var reader = new ComicReaderPage(book);
                 reader.ProgressChanged += _ => SaveBooks();
+                reader.BackRequested += () => ShowTab(_currentTab);
                 ContentFrame.Content = reader;
                 UpdateMiniPlayerVisibility();
             }

@@ -22,6 +22,8 @@ namespace AudiobookApp.Views
         private bool _isDraggingSlider;
         private bool _updatingFromTimer;
         private bool _updatingFromService;
+        private bool _suppressChapterCombo;
+        private bool _chaptersBound;
         private int _currentChapterIndex = -1;
 
         public event Action? ShrinkRequested;
@@ -107,16 +109,42 @@ namespace AudiobookApp.Views
 
             if (_playback.HasChapters)
             {
+                EnsureChapterComboItems();
                 ChapterText.Visibility = Visibility.Visible;
+                ChapterCombo.Visibility = Visibility.Visible;
                 var index = _playback.FindChapterIndex(_playback.GetAbsolutePosition());
                 UpdateChapterUi(index, force: true);
             }
             else
             {
+                _chaptersBound = false;
                 ChapterText.Visibility = Visibility.Collapsed;
+                ChapterCombo.Visibility = Visibility.Collapsed;
+                ChapterCombo.Items.Clear();
             }
 
             _updatingFromService = false;
+        }
+
+        private void EnsureChapterComboItems()
+        {
+            if (_chaptersBound && ChapterCombo.Items.Count == _playback.Chapters.Count)
+                return;
+
+            _suppressChapterCombo = true;
+            ChapterCombo.Items.Clear();
+            for (var i = 0; i < _playback.Chapters.Count; i++)
+            {
+                var chapter = _playback.Chapters[i];
+                ChapterCombo.Items.Add(new ComboBoxItem
+                {
+                    Content = $"{i + 1}. {chapter.Title}",
+                    Tag = i
+                });
+            }
+
+            _chaptersBound = true;
+            _suppressChapterCombo = false;
         }
 
         private void UpdateControlLabels()
@@ -246,6 +274,13 @@ namespace AudiobookApp.Views
             var chapter = _playback.Chapters[chapterIndex];
             ChapterText.Text = $"{chapter.Title}  ({chapterIndex + 1}/{_playback.Chapters.Count})";
             ChapterText.Visibility = Visibility.Visible;
+
+            if (ChapterCombo.Items.Count > chapterIndex)
+            {
+                _suppressChapterCombo = true;
+                ChapterCombo.SelectedIndex = chapterIndex;
+                _suppressChapterCombo = false;
+            }
         }
 
         private TimeSpan GetAbsolutePositionFromSlider()
@@ -268,6 +303,26 @@ namespace AudiobookApp.Views
         private void PreviousButton_Click(object sender, RoutedEventArgs e) => _playback.PreviousChapter();
 
         private void NextButton_Click(object sender, RoutedEventArgs e) => _playback.NextChapter();
+
+        private void ChapterCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_suppressChapterCombo || _updatingFromService)
+                return;
+
+            if (ChapterCombo.SelectedItem is not ComboBoxItem { Tag: int index })
+                return;
+
+            if (index < 0 || index >= _playback.Chapters.Count)
+                return;
+
+            if (index == _currentChapterIndex)
+                return;
+
+            _playback.SeekTo(_playback.Chapters[index].Start);
+        }
+
+        private void BackButton_Click(object sender, RoutedEventArgs e) =>
+            ShrinkRequested?.Invoke();
 
         private void ProgressSlider_PointerPressed(object sender, PointerRoutedEventArgs e) => _isDraggingSlider = true;
 
