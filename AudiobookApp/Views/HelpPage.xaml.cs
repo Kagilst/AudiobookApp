@@ -39,7 +39,7 @@ namespace AudiobookApp.Views
                 new HelpSection(
                     "Importing books",
                     "Click Import Book on the library toolbar, then choose how to bring files in.\n\n" +
-                    "• Single file — pick one .mp3, .m4b, .mp4, .epub, or .cbz, then set title, author, optional cover, tags, and optional series.\n" +
+                    "• Single file — pick one .mp3, .m4b, .m4a, .mp4, .epub, or .cbz, then set title, author, optional cover, tags, and optional series.\n" +
                     "• Multiple audio files — pick several audio parts, arrange their order, then finish the same import details.\n" +
                     "• Entire directory — scans a folder, opens a review page where you can edit titles, merge or split groups, filter by type (including Comics only), and import the selection.",
                     ("importing-books.png", "Import Book opens a dialog with Single file, Multiple audio files, and Entire directory.")),

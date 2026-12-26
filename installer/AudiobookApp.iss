@@ -2,7 +2,7 @@
 ; Built by tools\Publish-Release.ps1 after publishing dist\portable\win-x64\App
 
 #define MyAppName "AudiobookApp"
-#define MyAppVersion "1.0.4"
+#define MyAppVersion "1.0.5"
 #define MyAppPublisher "Kyle"
 #define MyAppExeName "AudiobookApp.exe"
 

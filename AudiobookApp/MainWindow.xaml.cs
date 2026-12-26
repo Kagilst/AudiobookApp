@@ -1042,6 +1042,7 @@ namespace AudiobookApp
             var picker = new FileOpenPicker();
             picker.FileTypeFilter.Add(".mp3");
             picker.FileTypeFilter.Add(".m4b");
+            picker.FileTypeFilter.Add(".m4a");
             picker.FileTypeFilter.Add(".mp4");
             picker.FileTypeFilter.Add(".epub");
             picker.FileTypeFilter.Add(".cbz");
@@ -1431,6 +1432,7 @@ namespace AudiobookApp
             var picker = new FileOpenPicker();
             picker.FileTypeFilter.Add(".mp3");
             picker.FileTypeFilter.Add(".m4b");
+            picker.FileTypeFilter.Add(".m4a");
             picker.FileTypeFilter.Add(".mp4");
 
             var hwnd = WindowNative.GetWindowHandle(this);

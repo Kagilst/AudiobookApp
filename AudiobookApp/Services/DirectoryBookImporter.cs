@@ -12,7 +12,7 @@ namespace AudiobookApp.Services
     {
         private static readonly HashSet<string> AudioExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
-            ".mp3", ".m4b", ".mp4"
+            ".mp3", ".m4b", ".m4a", ".mp4"
         };
 
         private static readonly HashSet<string> EpubExtensions = new(StringComparer.OrdinalIgnoreCase)

@@ -22,7 +22,7 @@ namespace AudiobookApp.Services
 
             return ext.ToLowerInvariant() switch
             {
-                ".mp3" or ".m4b" or ".mp4" => BookMediaType.Audiobook,
+                ".mp3" or ".m4b" or ".m4a" or ".mp4" => BookMediaType.Audiobook,
                 ".epub" => BookMediaType.Epub,
                 ".cbz" => BookMediaType.Comic,
                 _ => null
